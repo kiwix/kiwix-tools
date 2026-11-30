@@ -11,57 +11,41 @@ on:
 jobs:
   build-and-push-kiwix-tools:
     name: Deploy kiwix-tools Docker Image
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: build and publish kiwix-tools
-        uses: openzim/docker-publish-action@v10
-        with:
-          image-name: kiwix/kiwix-tools
-          registries: ghcr.io
-          credentials: |
-            GHCRIO_USERNAME=${{ secrets.GHCR_USERNAME }}
-            GHCRIO_TOKEN=${{ secrets.GHCR_TOKEN }}
-          context: docker
-          latest-on-tag: true
-          build-args:
-            VERSION={tag}
-          platforms: |
-            linux/amd64
-            linux/arm64
-            linux/arm/v7
-            linux/arm/v6
-            linux/386
-          restrict-to: kiwix/kiwix-tools
-          manual-tag: ${{ github.event.inputs.version }}
-          repo_description: auto
-          repo_overview: Kiwix command line tools
+    if: github.repository == 'kiwix/kiwix-tools'
+    uses: openzim/overview/.github/workflows/docker-publish.yaml@v1
+    with:
+      image-name: kiwix/kiwix-tools
+      context: docker
+      build-args: VERSION={tag}
+      platforms: |
+        linux/amd64
+        linux/arm64
+        linux/arm/v7
+        linux/arm/v6
+        linux/386
+      latest-on-tag: true
+      manual-tag: ${{ github.event.inputs.version }}
+    secrets:
+      ghcr_username: ${{ secrets.GHCR_USERNAME }}
+      ghcr_token: ${{ secrets.GHCR_TOKEN }}
 
   build-and-push-kiwix-serve:
     name: Deploy kiwix-serve Docker Image
-    runs-on: ubuntu-22.04
+    if: github.repository == 'kiwix/kiwix-tools'
     needs: build-and-push-kiwix-tools
-    steps:
-      - uses: actions/checkout@v4
-      - name: build and publish kiwix-serve
-        uses: openzim/docker-publish-action@v10
-        with:
-          image-name: kiwix/kiwix-serve
-          registries: ghcr.io
-          credentials: |
-            GHCRIO_USERNAME=${{ secrets.GHCR_USERNAME }}
-            GHCRIO_TOKEN=${{ secrets.GHCR_TOKEN }}
-          context: docker/server
-          latest-on-tag: true
-          build-args:
-            VERSION={tag}
-          platforms: |
-            linux/amd64
-            linux/arm64
-            linux/arm/v7
-            linux/arm/v6
-            linux/386
-          restrict-to: kiwix/kiwix-tools
-          manual-tag: ${{ github.event.inputs.version }}
-          repo_description: auto
-          repo_overview: Kiwix web-server
+    uses: openzim/overview/.github/workflows/docker-publish.yaml@v1
+    with:
+      image-name: kiwix/kiwix-serve
+      context: docker/server
+      build-args: VERSION={tag}
+      platforms: |
+        linux/amd64
+        linux/arm64
+        linux/arm/v7
+        linux/arm/v6
+        linux/386
+      latest-on-tag: true
+      manual-tag: ${{ github.event.inputs.version }}
+    secrets:
+      ghcr_username: ${{ secrets.GHCR_USERNAME }}
+      ghcr_token: ${{ secrets.GHCR_TOKEN }}
