@@ -20,6 +20,8 @@
 #include <docopt/docopt.h>
 #include <kiwix/manager.h>
 #include <kiwix/tools.h>
+#include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <iostream>
 
@@ -29,6 +31,21 @@
 using namespace std;
 
 enum supportedAction { NONE, ADD, SHOW, REMOVE };
+
+using DigestType = kiwix::Book::DigestType;
+
+struct DigestOption {
+  DigestType type;
+  const char* option;     // command line option of the "add" action
+  const char* label;      // label printed by the "show" action
+  size_t hexLength;       // expected number of hexadecimal digits
+};
+
+static const DigestOption digestOptions[] = {
+  {DigestType::MD5,    "--md5",    "md5:\t\t",    32},
+  {DigestType::SHA1,   "--sha1",   "sha1:\t\t",   40},
+  {DigestType::SHA256, "--sha256", "sha256:\t\t", 64},
+};
 
 void show(const kiwix::Library& library, const std::string& bookId)
 {
@@ -47,6 +64,12 @@ void show(const kiwix::Library& library, const std::string& bookId)
       const auto& url = book.getUrl(linkKind.first);
       if (!url.empty()) {
         std::cout << linkKind.second << url << std::endl;
+      }
+    }
+    for (const auto& digestOption: digestOptions) {
+      const auto& digest = book.getDigest(digestOption.type);
+      if (!digest.empty()) {
+        std::cout << digestOption.label << digest << std::endl;
       }
     }
     std::cout << "title:\t\t" << book.getTitle() << std::endl
@@ -73,7 +96,7 @@ static const char USAGE[] =
 R"(Manipulates the Kiwix library file
 
 Usage:
- kiwix-manage LIBRARYPATH add [--zimPathToSave=<custom_zim_path>] [--url=<http_zim_url>] [--torrentUrl=<http_torrent_url>] [--meta4Url=<http_meta4_url>] [--magnetUrl=<magnet_url>] ZIMPATH ...
+ kiwix-manage LIBRARYPATH add [--zimPathToSave=<custom_zim_path>] [--url=<http_zim_url>] [--torrentUrl=<http_torrent_url>] [--meta4Url=<http_meta4_url>] [--magnetUrl=<magnet_url>] [--md5=<md5>] [--sha1=<sha1>] [--sha256=<sha256>] ZIMPATH ...
  kiwix-manage LIBRARYPATH (delete|remove) ZIMID ...
  kiwix-manage LIBRARYPATH show [ZIMID ...]
  kiwix-manage -v | --version
@@ -92,6 +115,9 @@ Options:
     --torrentUrl=<http_torrent_url>    Create a torrent "url" attribute for a single ZIM file
     --meta4Url=<http_meta4_url>        Create a meta4 "url" attribute for a single ZIM file
     --magnetUrl=<magnet_url>           Create a magnet "url" attribute for a single ZIM file
+    --md5=<md5>                        Set the MD5 digest of a single ZIM file
+    --sha1=<sha1>                      Set the SHA-1 digest of a single ZIM file
+    --sha256=<sha256>                  Set the SHA-256 digest of a single ZIM file
 
   Other options:
     -h --help                          Print this help
@@ -133,11 +159,46 @@ static bool hasAmbiguousAddOptions(const Options& options)
                    || static_cast<bool>(options.at("--torrentUrl"))
                    || static_cast<bool>(options.at("--meta4Url"))
                    || static_cast<bool>(options.at("--magnetUrl"));
-  return zimPaths.size() > 1 && (hasCustomPath || hasUrl);
+  bool hasDigest = false;
+  for (const auto& digestOption: digestOptions) {
+    hasDigest = hasDigest || static_cast<bool>(options.at(digestOption.option));
+  }
+  return zimPaths.size() > 1 && (hasCustomPath || hasUrl || hasDigest);
 }
 
-int handle_add(kiwix::Manager& manager, const std::string& libraryPath,
-                const Options& options)
+static bool isHexDigest(const std::string& value, size_t hexLength)
+{
+  return value.size() == hexLength
+      && std::all_of(value.begin(), value.end(),
+                     [](unsigned char c) { return std::isxdigit(c); });
+}
+
+/* Collect the digests given on the command line into `digests`, lowercased.
+ * Return false (after printing an error) if one of them is malformed. */
+static bool readDigestOptions(const Options& options,
+                              kiwix::Book::Digests& digests)
+{
+  for (const auto& digestOption: digestOptions) {
+    const auto& value = options.at(digestOption.option);
+    if (!value.isString()) {
+      continue;
+    }
+    std::string digest = value.asString();
+    if (!isHexDigest(digest, digestOption.hexLength)) {
+      std::cerr << "Invalid value '" << digest << "' for " << digestOption.option
+                << ": expected " << digestOption.hexLength
+                << " hexadecimal digits." << std::endl;
+      return false;
+    }
+    std::transform(digest.begin(), digest.end(), digest.begin(),
+                   [](unsigned char c) { return std::tolower(c); });
+    digests[digestOption.type] = digest;
+  }
+  return true;
+}
+
+int handle_add(kiwix::Library& library, kiwix::Manager& manager,
+               const std::string& libraryPath, const Options& options)
 {
   string zimPathToSave;
   using LinkKind = kiwix::Book::AcquisitionLinkKind;
@@ -156,6 +217,15 @@ int handle_add(kiwix::Manager& manager, const std::string& libraryPath,
     }
   }
 
+  kiwix::Book::Digests digests;
+  if (!readDigestOptions(options, digests)) {
+    return 1;
+  }
+  bool hasDigest = false;
+  for (const auto& digestOption: digestOptions) {
+    hasDigest = hasDigest || !digests[digestOption.type].empty();
+  }
+
   auto zimPaths = options.at("ZIMPATH").asStringList();
   const bool hasCustomPath = static_cast<bool>(options.at("--zimPathToSave"));
 
@@ -166,9 +236,20 @@ int handle_add(kiwix::Manager& manager, const std::string& libraryPath,
       zimPathToSave = zimPath;
     }
 
-    if (manager.addBookFromPathAndGetId(zimPath, zimPathToSave, urls, false).empty()) {
+    const auto bookId = manager.addBookFromPathAndGetId(zimPath, zimPathToSave, urls, false);
+    if (bookId.empty()) {
       std::cerr << "Cannot add ZIM " << zimPath << " to the library." << std::endl;
       return 1;
+    }
+
+    /* The Manager API takes no digests: set them on the added book and
+     * store it again (addBook() replaces the book with the same id). */
+    if (hasDigest) {
+      auto book = library.getBookByIdThreadSafe(bookId);
+      for (const auto& digestOption: digestOptions) {
+        book.setDigest(digestOption.type, digests[digestOption.type]);
+      }
+      library.addBook(book);
     }
   }
 
@@ -232,9 +313,9 @@ int main(int argc, char** argv)
     action = REMOVE;
 
   if (action == ADD && hasAmbiguousAddOptions(args)) {
-    std::cerr << "Cannot use --zimPathToSave, --url, --torrentUrl, --meta4Url or --magnetUrl "
-              << "when adding multiple ZIM files. "
-              << "Add each ZIM separately to set a custom path or URL." << std::endl;
+    std::cerr << "Cannot use --zimPathToSave, --url, --torrentUrl, --meta4Url, --magnetUrl, "
+              << "--md5, --sha1 or --sha256 when adding multiple ZIM files. "
+              << "Add each ZIM separately to set a custom path, URL or digest." << std::endl;
     return 1;
   }
 
@@ -263,7 +344,7 @@ int main(int argc, char** argv)
       exitCode = handle_show(*library, libraryPath, args);
       break;
     case ADD:
-      exitCode = handle_add(manager, libraryPath, args);
+      exitCode = handle_add(*library, manager, libraryPath, args);
       break;
     case REMOVE:
       exitCode = handle_remove(*library, libraryPath, args);
