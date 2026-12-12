@@ -1,0 +1,14 @@
+<service>
+  <id>KiwixServe</id>
+  <name>Kiwix Serve</name>
+  <description>Serves offline content from local ZIM files.</description>
+  <executable>%BASE%\kiwix-serve.exe</executable>
+  <arguments>--address=127.0.0.1 --port=8080 "%BASE%\library.zim"</arguments>
+  <startmode>Automatic</startmode>
+  <serviceaccount>
+    <domain>NT AUTHORITY</domain>
+    <user>LocalService</user>
+  </serviceaccount>
+  <logpath>%BASE%\logs</logpath>
+  <log mode="roll" />
+</service>
