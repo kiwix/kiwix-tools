@@ -6,3 +6,4 @@ Welcome to kiwix-tools' documentation!
    :caption: Contents:
 
    kiwix-serve
+   kiwix-serve-windows-service
