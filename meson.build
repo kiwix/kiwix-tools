@@ -20,7 +20,7 @@ if static_linkage
 endif
 
 thread_dep = dependency('threads')
-libzim_dep = dependency('libzim', version:['>=9.0.0', '<10.0.0'], static:static_linkage)
+libzim_dep = dependency('libzim', version:['>=9.4.0', '<10.0.0'], static:static_linkage)
 libkiwix_dep = dependency('libkiwix', version:['>=15.0.0', '<16.0.0'], static:static_linkage)
 libdocopt_dep = dependency('docopt', static:static_linkage)
 
