@@ -1,5 +1,5 @@
 project('kiwix-tools', 'cpp',
-  version : '3.8.2',
+  version : '3.9.0',
   license : 'GPL',
   default_options: ['c_std=c11', 'cpp_std=c++17', 'werror=true'])
 
