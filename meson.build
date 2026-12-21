@@ -1,5 +1,5 @@
 project('kiwix-tools', 'cpp',
-  version : '3.8.2',
+  version : '3.9.0',
   license : 'GPL',
   default_options: ['c_std=c11', 'cpp_std=c++17', 'werror=true'])
 
@@ -20,7 +20,7 @@ if static_linkage
 endif
 
 thread_dep = dependency('threads')
-libzim_dep = dependency('libzim', version:['>=9.0.0', '<10.0.0'], static:static_linkage)
+libzim_dep = dependency('libzim', version:['>=9.4.0', '<10.0.0'], static:static_linkage)
 libkiwix_dep = dependency('libkiwix', version:['>=15.0.0', '<16.0.0'], static:static_linkage)
 libdocopt_dep = dependency('docopt', static:static_linkage)
 
