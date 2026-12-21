@@ -1,3 +1,33 @@
+kiwix-tools 3.9.0
+=================
+
+ * Kiwix server
+   - Library files must be in OPDS format, library XML is not supported anymore (@hamazaspavetisyan #857)
+   - Allow to serve directories of ZIM files, scanned recursively (@lakshyajn #840)
+   - Reject out-of-range numeric options (@Shubham-Padkonde #849)
+   - Allow to load books from an OPDS feed (@hamazaspavetisyan #836)
+
+ * Kiwix manage
+   - Library files must be in OPDS format, library XML is not supported anymore (@hamazaspavetisyan #857)
+   - Allow to load books from an OPDS feed (@hamazaspavetisyan #836)
+   - Support torrent, meta4 and magnet download links (@hamazaspavetisyan #844)
+   - New --md5, --sha1 and --sha256 options to set ZIM file digests (@hamazaspavetisyan #866)
+   - Reject ambiguous path overrides when adding several ZIM files (@OllieinCanada #837)
+   - Print book sizes in a human-readable way (@Divyak-07 #828, @lakshyajn #833)
+   - Adapt to the removal of read-only books (@hamazaspavetisyan #855)
+   - Fix a deprecation warning (@hamazaspavetisyan #851)
+
+ * Kiwix search
+   - Fall back to the system temp directory when HOME is unset (@lakshyajn #834)
+
+ * Other
+   - Clarify comments in docker-compose.yml.example (@Surventurer #823)
+
+ * Compilation & Packaging
+   - Based on libkiwix 15.0.0 and libzim 9.4.0 (@kelson42 #856, @hamazaspavetisyan #869)
+   - Add the source label to the Docker image (@ryuupendragon #847)
+   - Improve CI/CD (@veloman-yunkan #829)
+
 kiwix-tools 3.8.2
 =================
 
