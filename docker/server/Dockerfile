@@ -2,7 +2,7 @@ ARG VERSION=latest
 
 # kiwix-tools is multi-arch
 FROM ghcr.io/kiwix/kiwix-tools:$VERSION
-LABEL org.opencontainers.image.source=https://github.com/openzim/kiwix-tools
+LABEL org.opencontainers.image.source=https://github.com/kiwix/kiwix-tools
 
 # expose kiwix-serve default port and workdir
 EXPOSE 8080
